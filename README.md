@@ -1,93 +1,114 @@
-# honeytokens
+🍯 HoneyTokens
+
+🎓 Contexto Académico: Este proyecto fue desarrollado como trabajo práctico integral para la materia Seguridad de la Información. Está diseñado como una prueba de concepto (PoC) funcional para entornos de desarrollo local y demostraciones educativas.
+
+Un sistema distribuido para la generación, despliegue y monitoreo de HoneyTokens (trampas digitales). Su objetivo es actuar como un sistema de alerta temprana ante intrusiones, detectando y notificando accesos no autorizados a recursos sensibles mediante el uso de artefactos señuelo.
+
+**🧠 ¿Qué es un HoneyToken?**  
+A diferencia de un Honeypot (que simula ser un servidor o red completa), un HoneyToken es un fragmento de información falsa (una URL, un archivo de Word confidencial, credenciales de base de datos) que se deja intencionalmente en un sistema. Nadie debería interactuar legítimamente con estos archivos. Si alguien lo hace, significa que el sistema ha sido comprometido, y el HoneyToken emite una alerta silenciosa.
+
+
+**🏗️ Arquitectura del Sistema**  
+El ecosistema está compuesto por dos microservicios comunicados entre sí, utilizando el Patrón Strategy para el manejo polimórfico de los distintos tipos de trampas:
+
+- 🛡️ Server (Spring Boot): El motor de detección. Expone endpoints para registrar nuevos tokens y escucha pasivamente las activaciones. Implementa Pessimistic Locking en la base de datos para prevenir Race Conditions ante ataques de peticiones concurrentes (ej. rastreadores de antivirus o software ofimático) y utiliza hilos @Async para despachar alertas por email sin demorar la respuesta HTTP al atacante.
+
+- 💻 CLI (Spring Shell): La herramienta operativa. Permite al administrador generar dinámicamente los artefactos físicos (Archivos DOCX, códigos QR, JSONs de credenciales, píxeles de rastreo) inyectados con los tokens únicos provistos por el servidor.
+
+**✨ Features Principales**
+
+- Múltiples Vectores de Trampa: Soporte para generar URLs, códigos QR, documentos Word ocultos, credenciales falsas y Web Images (Tracking Pixels).
+
+- Captura de Telemetría: Al activarse, el servidor registra la dirección IP, el User-Agent, el Referer y el Timestamp del atacante.
+
+- Notificaciones Asíncronas: Integración con SendGrid para enviar alertas críticas por correo electrónico en tiempo real.
+
+- Despliegue Contenerizado: Orquestación completa mediante Docker Compose para levantar ambos entornos con un solo comando.
+
+**🛠️ Tech Stack**
+
+- Core: Java 21, Spring Boot 3
+- Interfaces: Spring Shell (CLI), Spring Web (REST API)
+- Persistencia: Spring Data JPA, Hibernate, H2 Database (In-Memory)
+- Infraestructura: Docker, Docker Compose
+- Notificaciones: SendGrid API
+
+
+## 🎯 Catálogo de Trampas (Vectores de Ataque)
+
+El sistema soporta la generación de distintos tipos de señuelos, cada uno diseñado para un escenario de intrusión específico:
+
+* **📄 Word Document (`.docx`):** Se genera un documento con un nombre tentador (ej. `confidencial.docx`). Estructuralmente, un archivo `.docx` es un archivo comprimido (ZIP) que contiene descriptores XML. El sistema inyecta una relación externa (*External Relationship*) en estos XML apuntando a la URL del servidor bajo la apariencia de una imagen remota. Al abrir el archivo, MS Word lo descomprime e intenta renderizar el contenido, forzando una petición HTTP `GET` automática y silenciosa para "descargar" la imagen, exponiendo la IP del atacante sin necesidad de que este habilite macros o ejecute código.
+
+* **🔑 Credenciales (JSON):** Archivos de configuración falsos (ej. `aws-secrets.json` o `database.json`) que se dejan estratégicamente en repositorios o servidores comprometidos. Contienen credenciales para un servicio ficticio donde la "contraseña" o "API Key" es, en realidad, el UUID único del token. Si un atacante roba el archivo e intenta realizar un *Fake Login* contra la URL señuelo (nuestro servidor) usando esas credenciales, el sistema extrae el UUID de la petición, asocia el ataque a la trampa correspondiente y dispara la alerta de intrusión.
+
+* **📱 Código QR (`.png`):** Ideal para seguridad física o ingeniería social. Se puede imprimir y pegar en la oficina (ej. "Wi-Fi de Invitados") o adjuntar en un PDF corporativo. Al ser escaneado con un celular, dispara la alerta.
+
+* **🖼️ Web Image (Tracking Image):** Una imagen real provista por el administrador (ej. un logo de la empresa o un diagrama de red) que se aloja en el servidor. El sistema genera una URL señuelo única apuntando a este archivo. Al embeber este enlace en un portal web interno falso, un documento de la intranet o un correo electrónico, cualquier intento de visualizar la imagen obliga al navegador del atacante a realizar una petición `GET` a nuestro servidor. El sistema intercepta la petición, dispara la alerta de intrusión silenciosamente y luego devuelve la imagen original, manteniendo la ilusión intacta para el intruso.
+
+(La CLI permite inyectar este rastreador en cualquier imagen de tu computadora. Simplemente debes colocar tu imagen base en la carpeta compartida `./files` y seleccionarla directamente desde el comando.)
+
+* **🔗 URL Simple:** Un enlace web camuflado que puede dejarse en el historial del navegador, en marcadores (bookmarks) o en archivos de texto plano.
 
 
 
-## Getting started
+**🚀 Quick Start (Docker Compose)**  
+El entorno está preparado para ejecutarse localmente de forma aislada. Desde la raíz del repositorio, ejecuta:
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
+```bash
+docker compose up --build -d
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/marcoromanofinaa/honeytokens.git
-git branch -M main
-git push -uf origin main
+
+Esto levantará la infraestructura:
+
+- Server: Escuchando en `http://localhost:8081`
+- CLI: Disponible en modo interactivo en tu terminal. (docker attach honeytokens-cli)
+
+📁 Nota sobre archivos: Todos los artefactos generados por la CLI (DOCX, PNG, JSON) se guardarán automáticamente en la carpeta `./files`  en tu máquina host, gracias a los volúmenes configurados en Docker.
+
+**⚙️ Configuración (.env)**  
+Puedes personalizar el comportamiento creando un archivo `.env` en la raíz (no incluir en control de versiones):
+
+```env
+HONEYTOKENS_PUBLIC_BASE_URL=http://localhost:8081
+SERVER_URL=http://localhost:8081
+HONEYTOKENS_OUTPUT_DIR=files
+
+# Opcional: Configuración para alertas por correo (en este caso  la api de sendgrid)
+SENDGRID_KEY=tu_api_key_aqui
+HONEYTOKENS_MAIL_FROM=alertas@tudominio.com
 ```
 
-## Integrate with your tools
+**🎮 Uso de la CLI**  
+Una vez dentro de la terminal de Spring Shell, puedes generar trampas utilizando el comando `generate`. Todos los comandos requieren el parámetro `--mail` para asignar a quién notificar.
 
-* [Set up project integrations](https://gitlab.com/marcoromanofinaa/honeytokens/-/settings/integrations)
+Ejemplos de uso:
 
-## Collaborate with your team
+```bash
+# Generar un documento de Word trampa
+generate word --mail admin@empresa.com --message "Alerta: Documento de salarios abierto"
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+# Generar credenciales JSON falsas
+generate credentials --mail admin@empresa.com --message "Alerta: Intento de uso de credenciales AWS" --nameFile aws-secrets.json
 
-## Test and Deploy
+# Generar un Tracking Pixel usando una imagen de tu carpeta ./files
+generate webImage --mail admin@empresa.com --message "Alerta: Portal falso visitado" --image files/logo_empresa.png
+```
 
-Use the built-in continuous integration in GitLab.
+## ⚠️ Limitaciones 
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+Al ser un proyecto de ámbito académico enfocado en la prueba de concepto (PoC), este sistema **no está listo para entornos de producción expuestos a Internet** sin modificaciones previas
 
-***
+### 1. Infraestructura y Red
+* **Tráfico en Texto Plano (HTTP):** Actualmente el tráfico viaja sin cifrar. En producción, el servidor debe desplegarse detrás de un Reverse Proxy (ej. Nginx, Traefik) configurado con certificados SSL/TLS (HTTPS).
+* **Single Point of Failure (SPOF):** La arquitectura actual levanta una única instancia del servidor en Docker. Para alta disponibilidad (HA), se requeriría orquestación (ej. Kubernetes) y un balanceador de carga.
+* **Persistencia Volátil:** Se utiliza H2 en memoria por simplicidad de despliegue. En un entorno real, los eventos y configuraciones deben migrar a una base de datos relacional robusta (PostgreSQL/MySQL) y los logs de seguridad a un sistema SIEM (Elasticsearch/Splunk).
 
-# Editing this README
+### 2. Seguridad Aplicativa y Control de Acceso
+* **Falta de Autenticación y RBAC:** Los endpoints REST para la generación de tokens no poseen seguridad (JWT/OAuth2). Cualquier usuario con acceso a la red interna podría generar tokens ilimitados. Tampoco existe un panel de administración basado en roles (Role-Based Access Control).
+* **Ausencia de Rate Limiting (Anti-DDoS):** Los endpoints no limitan la cantidad de peticiones por IP. Esto expone al sistema a ataques de denegación de servicio (DDoS), agotamiento de memoria o consumo total de la cuota de la API de SendGrid mediante spam automatizado.
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### 3. Lógica de Evasión y Falsos Positivos
+* **Ciclo de Vida de Tokens (Sin TTL):** Los tokens generados tienen un tiempo de vida infinito. En la industria, un señuelo debe tener un *Time To Live* (ej. 30 días) para evitar falsas alarmas generadas por sistemas legacy años después de su creación.
+* **Filtrado de Falsos Positivos:** El sistema actual alerta sobre cualquier petición HTTP recibida. Faltan filtros heurísticos para descartar tráfico benigno automatizado (ej. Googlebot, escáneres de antivirus corporativos, pre-visualizadores de links en Slack/WhatsApp).
+* **Fingerprinting del Servidor:** Spring Boot envía por defecto cabeceras HTTP que delatan la tecnología subyacente. Un atacante sofisticado podría identificar estas cabeceras o la estructura predecible de las URLs, deduciendo que se trata de un sistema de monitoreo (HoneyToken) y evadiendo la trampa.
