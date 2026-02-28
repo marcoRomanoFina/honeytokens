@@ -27,7 +27,7 @@ public class TokenApiClient {
         
     ){
         this.restTemplate = restTemplate;
-        this.url = baseUrl + "/tokens/generate";
+        this.url = baseUrl + "/tokens";
     }
     
     // devolvemos la url

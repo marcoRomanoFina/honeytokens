@@ -21,7 +21,7 @@ import com.honeyTokens.honeyTokens_server.features.tokens.model.Token;
 import jakarta.validation.Valid; 
 
 @RestController
-@RequestMapping("/tokens/generate")
+@RequestMapping("/tokens")
 public class TokenCreationController {
     
     private final Map<TokenType, TokenCreationStrategy> strategyMap;
