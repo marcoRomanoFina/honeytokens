@@ -1,6 +1,7 @@
-🍯 HoneyTokens
+## 🍯 HoneyTokens
 
-🎓 Contexto Académico: Este proyecto fue desarrollado como trabajo práctico integral para la materia Seguridad de la Información. Está diseñado como una prueba de concepto (PoC) funcional para entornos de desarrollo local y demostraciones educativas.
+🎓 **Contexto Académico:** 
+Este proyecto fue desarrollado como trabajo práctico integral para la materia Seguridad de la Información. Está diseñado como una prueba de concepto (PoC) funcional para entornos de desarrollo local y demostraciones educativas.
 
 Un sistema distribuido para la generación, despliegue y monitoreo de HoneyTokens (trampas digitales). Su objetivo es actuar como un sistema de alerta temprana ante intrusiones, detectando y notificando accesos no autorizados a recursos sensibles mediante el uso de artefactos señuelo.
 
