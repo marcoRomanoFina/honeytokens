@@ -36,8 +36,8 @@ public class TokenApiClient {
             // POST al server para crear el token y obtener la URL.
             ResponseEntity<TokenResponse> response = restTemplate.postForEntity(url, request, TokenResponse.class);
             
-           
-            return Optional.ofNullable(response.getBody())
+            return Optional.ofNullable(response)
+                    .map(ResponseEntity::getBody)
                     .map(TokenResponse::url)
                     .filter(u -> !u.isBlank())
                     .orElseThrow(() -> new IllegalStateException("El servidor respondió con éxito, pero la URL está vacía."));

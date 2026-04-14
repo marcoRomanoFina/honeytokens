@@ -33,4 +33,4 @@ services:
       - SERVER_URL=http://honey-server:8081
     volumes:
       # Lado Izquierdo (Tu PC) : Lado Derecho (La ruta de tu clase FileSaver)
-      - ./generated:/app/files 
+      - ./files:/app/files

@@ -28,7 +28,7 @@ class TokenApiClientTest {
         // Usando doReturn: Primero definimos qué devuelve, luego a quién intercepta
         doReturn(ResponseEntity.ok(new TokenResponse("http://ok")))
             .when(restTemplate).postForEntity(
-                eq("http://localhost:8081/tokens/generate"), 
+                eq("http://localhost:8081/tokens"), 
                 any(TokenRequest.class), 
                 eq(TokenResponse.class)
             );
@@ -45,7 +45,7 @@ class TokenApiClientTest {
         // El caso de error, también con doReturn
         doReturn(ResponseEntity.ok(new TokenResponse(" ")))
             .when(restTemplate).postForEntity(
-                eq("http://localhost:8081/tokens/generate"), 
+                eq("http://localhost:8081/tokens"), 
                 any(TokenRequest.class), 
                 eq(TokenResponse.class)
             );
